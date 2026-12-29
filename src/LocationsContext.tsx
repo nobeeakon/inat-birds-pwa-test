@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import type { LocationInformation } from "@/types";
-import { useStorageState } from "@/storage/storage";
+import { storage, useStorageState } from "@/storage/storage";
 import { LOCAL_STORAGE_KEY } from "@/constants";
 
 import "./App.css";
@@ -9,12 +9,19 @@ import "./App.css";
 const LocationsContext = createContext<{
   locationsInfo: LocationInformation[];
   setLocationsInfo: (newLocations: LocationInformation[]) => void;
+  updateSavedLocation: (
+    locationId: string,
+    getUpdatedLocation: (location: LocationInformation) => LocationInformation
+  ) => void;
   currentLocationId: string | null;
   setCurrentLocationId: (locationId: string | null) => void;
 }>({
   locationsInfo: [],
   setLocationsInfo: () => {
     throw new Error("setLocationsInfo not implemented");
+  },
+  updateSavedLocation: () => {
+    throw new Error("updateSavedLocation not implemented");
   },
   currentLocationId: null,
   setCurrentLocationId: () => {
@@ -38,6 +45,23 @@ const LocationsContextProvider = ({ children }: { children: ReactNode }) => {
     LocationInformation[]
   >(LOCAL_STORAGE_KEY.locationsInfo, []);
 
+  // Starts from what is stored rather than from this render's list: callers update after
+  // awaiting a request, by which time the list may have changed under them
+  const updateSavedLocation = (
+    locationId: string,
+    getUpdatedLocation: (location: LocationInformation) => LocationInformation
+  ) => {
+    const latestLocations =
+      storage.get<LocationInformation[]>(LOCAL_STORAGE_KEY.locationsInfo) ??
+      locationsInfo;
+
+    setLocationsInfo(
+      latestLocations.map((location) =>
+        location.id === locationId ? getUpdatedLocation(location) : location
+      )
+    );
+  };
+
   // Which location is being looked at lives next to the list itself so that the pages
   // reading it and the locations page setting it share one value. Read it through
   // useCurrentLocation rather than here: the stored id can name a deleted location.
@@ -48,6 +72,7 @@ const LocationsContextProvider = ({ children }: { children: ReactNode }) => {
   const value = {
     locationsInfo,
     setLocationsInfo,
+    updateSavedLocation,
     currentLocationId,
     setCurrentLocationId,
   };

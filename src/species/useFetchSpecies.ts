@@ -12,7 +12,7 @@ import {
   type CachedSpeciesListResult,
   type SpeciesListCacheKey,
 } from "@/species/speciesListCache";
-import type { Taxa } from "@/taxa";
+import { CUSTOM_SPECIES_LIST, type Taxa, type TaxaScope } from "@/taxa";
 
 type Photo = {
   square_url: string;
@@ -21,7 +21,8 @@ type Photo = {
 };
 
 export type SpeciesData = {
-  count: number;
+  /** Sightings nearby. Absent on custom lists, which are not made out of sightings. */
+  count?: number;
   taxon: {
     id: number;
     /** Kingdom down to genus, read only for the family name. */
@@ -214,6 +215,8 @@ const judgeCachedList = (
  * It runs on both pages, not only the species one: the observations draw picks the
  * species it fetches sightings of out of this list, so it is the first thing the app
  * asks for.
+ *
+ * Idle at locations with a custom list, see @/species/useCustomSpeciesList.
  */
 // TODO do as infinite pager
 export const useFetchSpecies = ({
@@ -227,7 +230,7 @@ export const useFetchSpecies = ({
   lat: number;
   lng: number;
   radius: number;
-  taxa: Taxa;
+  taxa: TaxaScope;
 }) => {
   type SpeciesQueryState = {
     /** Which request the list below answers, see the reset under it. */
@@ -312,7 +315,7 @@ export const useFetchSpecies = ({
     };
 
     const fetchPagesData = async () => {
-      if (!lat || !lng || !radius) {
+      if (taxa === CUSTOM_SPECIES_LIST || !lat || !lng || !radius) {
         setQueries({
           requestKey,
           loading: false,

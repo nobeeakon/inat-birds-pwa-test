@@ -1,5 +1,5 @@
 import { getLocaleQueryParams } from "@/inaturalistSite";
-import type { Taxa } from "@/taxa";
+import { CUSTOM_SPECIES_LIST, type Taxa, type TaxaScope } from "@/taxa";
 
 export const notNullish = <T>(value: T | null | undefined): value is T => {
   return value !== null && value !== undefined;
@@ -109,6 +109,26 @@ export const getSpeciesTotalUrl = ({
   `&lat=${lat}&lng=${lng}&radius=${radius}&iconic_taxa[]=${taxa}` +
   `&page=1&per_page=1&fields=(taxon:(id:!t))`;
 
+/** The most ids the taxa endpoint accepts in one request. */
+export const MAX_TAXA_PER_REQUEST = 30;
+
+/** The same fields a species list has, for species picked by id rather than by place. */
+const TAXA_FIELDS = `fields=(id:!t,name:!t,preferred_common_name:!t,rank:!t,rank_level:!t,ancestors:(name:!t,rank:!t),default_photo:(square_url:!t,attribution:!t,license_code:!t),conservation_status:(status:!t,authority:!t),establishment_means:(establishment_means:!t))`;
+
+export const getTaxaUrl = ({
+  taxonIds,
+  lat,
+  lng,
+}: {
+  /** At most MAX_TAXA_PER_REQUEST. */
+  taxonIds: number[];
+  lat: number;
+  lng: number;
+}) =>
+  `${API_URL}/taxa/${taxonIds.join(",")}` +
+  `?${getLocaleQueryParams({ lat, lng })}` +
+  `&per_page=${MAX_TAXA_PER_REQUEST}&${TAXA_FIELDS}`;
+
 /**
  * A random sample of local sightings of one species, which is both the cards for it
  * and the photos shown once the answer is revealed.
@@ -133,14 +153,15 @@ export const getObservationsUrlForTaxon = ({
   lat: number;
   lng: number;
   radius: number;
-  taxa: Taxa;
+  taxa: TaxaScope;
   taxonId: number;
   perPage: number;
 }) =>
   `${API_URL}/observations?verifiable=true&spam=false` +
   `&quality_grade=research&photos=true` +
   `&lat=${lat}&lng=${lng}&radius=${radius}&taxon_id=${taxonId}` +
-  `&iconic_taxa[]=${taxa}&${getLocaleQueryParams({ lat, lng })}` +
+  (taxa === CUSTOM_SPECIES_LIST ? "" : `&iconic_taxa[]=${taxa}`) +
+  `&${getLocaleQueryParams({ lat, lng })}` +
   `&order_by=random&per_page=${perPage}&no_total_hits=true&${OBSERVATION_FIELDS}`;
 
 export const sleep = (ms: number) =>

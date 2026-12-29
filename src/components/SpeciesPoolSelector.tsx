@@ -8,6 +8,7 @@ import {
 } from "@mui/material";
 
 import {
+  CUSTOM_LIST_SPECIES_POOL,
   PRESET_SPECIES_POOLS,
   usePresetSpeciesPoolLabels,
   getCategorySpeciesPool,
@@ -18,7 +19,7 @@ import { useCategoriesContext } from "@/CategoriesContext";
 import { useSpeciesInfoContext } from "@/SpeciesInfoContext";
 import { useSpeciesData } from "@/INaturalistDataContext";
 import { isSpeciesExcluded } from "@/exclusions";
-import type { Taxa } from "@/taxa";
+import { CUSTOM_SPECIES_LIST, type TaxaScope } from "@/taxa";
 
 const SpeciesPoolSelector = ({
   currentLocationId,
@@ -27,7 +28,7 @@ const SpeciesPoolSelector = ({
   updateSpeciesPool,
 }: {
   currentLocationId: string;
-  currentTaxa: Taxa;
+  currentTaxa: TaxaScope;
   currentSpeciesPool: SpeciesPool;
   updateSpeciesPool: (newSpeciesPool: SpeciesPool) => void;
 }) => {
@@ -79,6 +80,13 @@ const SpeciesPoolSelector = ({
     )
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  // The other presets cut the list by how often each species is observed, which is not
+  // an order a custom list has
+  const presetPools =
+    currentTaxa === CUSTOM_SPECIES_LIST
+      ? [CUSTOM_LIST_SPECIES_POOL]
+      : PRESET_SPECIES_POOLS;
+
   // The stored pool can name a category that was deleted, emptied, or is still
   // loading; a placeholder keeps the Select from rendering an unknown value
   const isSelectedCategoryMissing =
@@ -119,7 +127,7 @@ const SpeciesPoolSelector = ({
           <Divider />
         )}
 
-        {PRESET_SPECIES_POOLS.map((presetPool) => (
+        {presetPools.map((presetPool) => (
           <MenuItem key={presetPool} value={presetPool}>
             {presetLabels[presetPool]}
           </MenuItem>

@@ -40,6 +40,11 @@ export type ObservationType = {
    * than only the few that became cards.
    */
   speciesPhotos?: SpeciesPhoto[];
+  /**
+   * The species this was fetched for, which `taxon` can be a subspecies of. Set when the
+   * card is built, like speciesPhotos.
+   */
+  listedTaxonId?: number;
   photos: ObservationPhoto[];
   taxon: {
     id: number;

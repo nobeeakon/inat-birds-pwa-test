@@ -5,6 +5,7 @@ import TaxonSummary from "@/components/TaxonSummary";
 import SpeciesCategories from "@/components/SpeciesCategories";
 import ExcludeSpeciesButton from "@/components/ExcludeSpeciesButton";
 import { formatConservationStatus } from "@/conservation";
+import RemoveSpeciesButton from "@/species/RemoveSpeciesButton";
 import SimilarSpecies from "@/species/SimilarSpecies";
 import { useSpeciesInfoContext } from "@/SpeciesInfoContext";
 import {
@@ -13,7 +14,7 @@ import {
   removeExclusionScope,
 } from "@/exclusions";
 import type { SpeciesData } from "@/species/useFetchSpecies";
-import type { Taxa } from "@/taxa";
+import type { TaxaScope } from "@/taxa";
 import { getFamilyName } from "@/taxonomy";
 import { useEstablishmentMeansLabel } from "@/establishment";
 import { capitalizeFirstLetter, getCachedPhotoUrl } from "@/utils";
@@ -24,13 +25,16 @@ const SpecieCard = ({
   currentLocationId,
   currentTaxa,
   onCompareSimilarSpecies,
+  onRemoveFromList,
 }: {
   data: SpeciesData;
   idx?: number;
   currentLocationId: string;
-  currentTaxa: Taxa;
+  currentTaxa: TaxaScope;
   /** Must be stable, since the card is memoized. */
   onCompareSimilarSpecies?: (taxonId: string) => void;
+  /** Only at locations with a custom list. Must be stable, as the one above. */
+  onRemoveFromList?: (taxonId: number) => void;
 }) => {
   const { t } = useTranslation();
   const { getSpeciesInfo, updateSpeciesInfo } = useSpeciesInfoContext();
@@ -92,12 +96,26 @@ const SpecieCard = ({
         />
         {/* On the corner of the photo, as on the observation card: the same control in
             the same place on both pages */}
-        <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+        <Box
+          sx={{
+            position: "absolute",
+            top: 8,
+            right: 8,
+            display: "flex",
+            gap: 1,
+          }}
+        >
           <ExcludeSpeciesButton
             isExcluded={isExcluded}
             speciesName={data.taxon.name}
             onToggleExclusion={toggleExclusion}
           />
+          {onRemoveFromList && (
+            <RemoveSpeciesButton
+              speciesName={data.taxon.name}
+              onRemove={() => onRemoveFromList(data.taxon.id)}
+            />
+          )}
         </Box>
       </Box>
       <Box sx={{ pt: 0.75, opacity: isExcluded ? 0.5 : 1 }}>
@@ -108,7 +126,9 @@ const SpecieCard = ({
           details={[
             capitalizeFirstLetter(data.taxon.preferred_common_name),
             familyName,
-            t("observationCount", { count: data.count }),
+            data.count === undefined
+              ? undefined
+              : t("observationCount", { count: data.count }),
             getEstablishmentMeansLabel(
               data.taxon.establishment_means?.establishment_means
             ),

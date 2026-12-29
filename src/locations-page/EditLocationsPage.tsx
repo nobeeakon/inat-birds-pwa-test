@@ -4,6 +4,12 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   TextField,
   Button,
+  FormControl,
+  FormControlLabel,
+  FormHelperText,
+  FormLabel,
+  Radio,
+  RadioGroup,
   Stack,
   Typography,
   Box,
@@ -23,6 +29,11 @@ import { useCurrentLocation } from "@/hooks/useCurrentLocation";
 import type { LocationInformation } from "@/types";
 import Map from "@/components/Map";
 import { ADD_LOCATION_SEARCH_PARAM } from "./addLocationParam";
+
+const SPECIES_SOURCE = {
+  iNaturalist: "inaturalist",
+  customList: "custom-list",
+} as const;
 
 const EditLocation = ({
   location,
@@ -96,6 +107,41 @@ const EditLocation = ({
           required
           fullWidth
         />
+
+        <FormControl>
+          <FormLabel id="species-source-label">{t("speciesSource")}</FormLabel>
+          <RadioGroup
+            aria-labelledby="species-source-label"
+            value={
+              location.usesCustomSpeciesList
+                ? SPECIES_SOURCE.customList
+                : SPECIES_SOURCE.iNaturalist
+            }
+            onChange={(event) =>
+              updateLocation({
+                ...location,
+                usesCustomSpeciesList:
+                  event.target.value === SPECIES_SOURCE.customList,
+              })
+            }
+          >
+            <FormControlLabel
+              value={SPECIES_SOURCE.iNaturalist}
+              control={<Radio />}
+              label={t("speciesSourceINaturalist")}
+            />
+            <FormControlLabel
+              value={SPECIES_SOURCE.customList}
+              control={<Radio />}
+              label={t("speciesSourceCustomList")}
+            />
+          </RadioGroup>
+          {location.usesCustomSpeciesList && (
+            <FormHelperText sx={{ mx: 0 }}>
+              {t("speciesSourceCustomListHint")}
+            </FormHelperText>
+          )}
+        </FormControl>
 
         <Stack
           direction="row"
@@ -225,9 +271,13 @@ const LocationsPage = () => {
     setLocationsInfo(newLocations);
   };
 
-  const goToObservationsOf = (locationId: string) => {
-    setCurrentLocationId(locationId);
-    navigate("/observations");
+  // A custom list with nothing on it has no observations either, so filling it comes first
+  const openLocation = (location: LocationInformation) => {
+    const isCustomListEmpty =
+      location.usesCustomSpeciesList && !location.customTaxonIds?.length;
+
+    setCurrentLocationId(location.id);
+    navigate(isCustomListEmpty ? "/species" : "/observations");
   };
 
   // Straight to the observations of the location that was just edited, rather than back
@@ -237,14 +287,14 @@ const LocationsPage = () => {
       setLocationsInfo([...locationsInfo, newLocationDraft]);
       setNewLocationDraft(null);
       forgetAddLocationRequest();
-      goToObservationsOf(newLocationDraft.id);
+      openLocation(newLocationDraft);
       return;
     }
 
     setSelectedLocationId(null);
 
     if (savedSelectedLocation) {
-      goToObservationsOf(savedSelectedLocation.id);
+      openLocation(savedSelectedLocation);
     }
   };
 

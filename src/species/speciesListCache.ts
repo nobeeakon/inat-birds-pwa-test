@@ -1,7 +1,7 @@
 import { speciesListsStore } from "@/storage/db";
 import { FALLBACK_LANGUAGE, getStoredLanguage } from "@/language";
 import type { SpeciesData } from "@/species/useFetchSpecies";
-import type { Taxa } from "@/taxa";
+import type { TaxaScope } from "@/taxa";
 
 /**
  * The species list of a previous session, kept both to fill the species page while the
@@ -19,7 +19,7 @@ import type { Taxa } from "@/taxa";
 
 export type SpeciesListCacheKey = {
   locationId: string;
-  taxa: Taxa;
+  taxa: TaxaScope;
   lat: number;
   lng: number;
   radius: number;

@@ -8,6 +8,11 @@ import INaturalistDataContextProvider from "@/INaturalistDataContext";
 import { useCurrentLocation } from "@/hooks/useCurrentLocation";
 import { useCurrentTaxa } from "@/hooks/useCurrentTaxa";
 import { useCurrentSpeciesPool } from "@/hooks/useCurrentSpeciesPool";
+import {
+  CUSTOM_LIST_SPECIES_POOL,
+  getSpeciesPoolCategoryId,
+} from "@/speciesPool";
+import { CUSTOM_SPECIES_LIST, type TaxaScope } from "@/taxa";
 import { pruneCaches } from "@/storage/pruneCaches";
 
 // The observations page is the landing route, so it stays in the main bundle. The
@@ -31,10 +36,20 @@ const PageFallback = () => (
 
 const Router = () => {
   const { currentLocation, setCurrentLocationId } = useCurrentLocation();
-  const { currentTaxa, setCurrentTaxa } = useCurrentTaxa();
-  const { currentSpeciesPool, setCurrentSpeciesPool } = useCurrentSpeciesPool(
-    currentLocation?.id ?? null
-  );
+  const { currentTaxa: selectedTaxa, setCurrentTaxa } = useCurrentTaxa();
+  const { currentSpeciesPool: selectedSpeciesPool, setCurrentSpeciesPool } =
+    useCurrentSpeciesPool(currentLocation?.id ?? null);
+
+  // Overridden rather than stored, so the next location still opens on what was picked
+  const usesCustomSpeciesList = !!currentLocation?.usesCustomSpeciesList;
+  const currentTaxa: TaxaScope = usesCustomSpeciesList
+    ? CUSTOM_SPECIES_LIST
+    : selectedTaxa;
+  const currentSpeciesPool =
+    usesCustomSpeciesList &&
+    getSpeciesPoolCategoryId(selectedSpeciesPool) === null
+      ? CUSTOM_LIST_SPECIES_POOL
+      : selectedSpeciesPool;
 
   // Once a start, and off what the app opened on so that the entries behind this very
   // render are the ones kept. Deliberately not re-run as the user moves between

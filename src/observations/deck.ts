@@ -1,7 +1,7 @@
 import { FALLBACK_LANGUAGE, getStoredLanguage } from "@/language";
 import type { ObservationType, SpeciesPhoto } from "@/observations/types";
 import { decksStore, type DeckEntry } from "@/storage/db";
-import type { Taxa } from "@/taxa";
+import type { TaxaScope } from "@/taxa";
 import { pickRandom } from "@/utils";
 
 /**
@@ -20,7 +20,7 @@ import { pickRandom } from "@/utils";
 
 export type DeckCacheKey = {
   locationId: string;
-  taxa: Taxa;
+  taxa: TaxaScope;
   lat: number;
   lng: number;
   radius: number;
@@ -155,6 +155,7 @@ export const buildCards = (entry: DeckEntry): ObservationType[] => {
     (observation) => ({
       ...observation,
       family: entry.family,
+      listedTaxonId: entry.taxonId,
       speciesPhotos,
     })
   );

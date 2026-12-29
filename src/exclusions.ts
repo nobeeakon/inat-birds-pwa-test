@@ -1,18 +1,20 @@
 import type { SpecieInfo } from "@/storage/db";
-import type { Taxa } from "@/taxa";
+import type { TaxaScope } from "@/taxa";
 
 /**
  * Exclusions are scoped: a species hidden while browsing one location and taxa stays
  * visible everywhere else. The scope is stored as a string so it fits a plain array
  * in IndexedDB and can be compared with includes().
  */
-export const getExclusionScope = (locationId: string, taxa: Taxa): string =>
-  `${locationId}:${taxa}`;
+export const getExclusionScope = (
+  locationId: string,
+  taxa: TaxaScope
+): string => `${locationId}:${taxa}`;
 
 export const isSpeciesExcluded = (
   speciesInfo: SpecieInfo | undefined,
   locationId: string,
-  taxa: Taxa
+  taxa: TaxaScope
 ): boolean =>
   !!speciesInfo?.excludedFromScopes?.includes(
     getExclusionScope(locationId, taxa)
@@ -21,7 +23,7 @@ export const isSpeciesExcluded = (
 export const addExclusionScope = (
   speciesInfo: SpecieInfo,
   locationId: string,
-  taxa: Taxa
+  taxa: TaxaScope
 ): SpecieInfo => {
   const scope = getExclusionScope(locationId, taxa);
   const existingScopes = speciesInfo.excludedFromScopes ?? [];
@@ -34,7 +36,7 @@ export const addExclusionScope = (
 export const removeExclusionScope = (
   speciesInfo: SpecieInfo,
   locationId: string,
-  taxa: Taxa
+  taxa: TaxaScope
 ): SpecieInfo => {
   const scope = getExclusionScope(locationId, taxa);
 
