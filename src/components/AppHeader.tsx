@@ -19,7 +19,7 @@ import TranslateIcon from "@mui/icons-material/Translate";
 import { useLanguageContext } from "@/LanguageContext";
 import LocationSelector from "@/components/LocationSelector";
 import TaxaSelector from "@/components/TaxaSelector";
-import type { Taxa } from "@/taxa";
+import { CUSTOM_SPECIES_LIST, type Taxa, type TaxaScope } from "@/taxa";
 
 /**
  * A dense bar that is always on screen: the menu button opens the selectors below it, so
@@ -39,7 +39,7 @@ const AppHeader = ({
   navigateToPath: string;
   currentLocationId: string;
   updateLocation: (newLocationId: string) => void;
-  currentTaxa: Taxa;
+  currentTaxa: TaxaScope;
   updateTaxa: (newTaxa: Taxa) => void;
   extraControls?: ReactNode;
   extraActions?: ReactNode;
@@ -91,7 +91,10 @@ const AppHeader = ({
             updateLocation={updateLocation}
           />
           <Box sx={{ flexGrow: 1 }} />
-          <TaxaSelector currentTaxa={currentTaxa} updateTaxa={updateTaxa} />
+          {/* A custom list is shown whole, whatever groups its species are of */}
+          {currentTaxa !== CUSTOM_SPECIES_LIST && (
+            <TaxaSelector currentTaxa={currentTaxa} updateTaxa={updateTaxa} />
+          )}
         </Toolbar>
       </AppBar>
       {/* A band across the page rather than a floating panel: the links and the

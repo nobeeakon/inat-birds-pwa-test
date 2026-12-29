@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import AppHeader from "@/components/AppHeader";
-import type { Taxa } from "@/taxa";
+import type { Taxa, TaxaScope } from "@/taxa";
 
 const Header = ({
   currentLocationId,
@@ -11,7 +11,7 @@ const Header = ({
 }: {
   currentLocationId: string;
   updateLocation: (locationId: string) => void;
-  currentTaxa: Taxa;
+  currentTaxa: TaxaScope;
   updateTaxa: (newTaxa: Taxa) => void;
 }) => {
   const { t } = useTranslation();

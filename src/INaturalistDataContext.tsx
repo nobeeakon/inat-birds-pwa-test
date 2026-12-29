@@ -1,4 +1,12 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+import { useLocation } from "react-router-dom";
 
 import { useSpeciesInfoContext } from "@/SpeciesInfoContext";
 import type { FetchErrorKind } from "@/fetchData";
@@ -15,7 +23,8 @@ import {
 import { recordSpeciesReview } from "@/observations/speciesReviews";
 import type { ObservationStatus, ObservationType } from "@/observations/types";
 import type { LocationInformation } from "@/types";
-import type { Taxa } from "@/taxa";
+import { useCustomSpeciesList } from "@/species/useCustomSpeciesList";
+import { CUSTOM_SPECIES_LIST, type TaxaScope } from "@/taxa";
 import { getSpeciesPoolCategoryId } from "@/speciesPool";
 import type { SpeciesPool } from "@/speciesPool";
 import { isSpeciesExcluded } from "@/exclusions";
@@ -30,10 +39,11 @@ type BrowsingState = {
 // fetched ones has to start the browsing position over
 const getBrowsingKey = (
   locationId: string,
-  taxa: Taxa,
+  taxa: TaxaScope,
   speciesPool: SpeciesPool,
+  customListKey: string,
   isCachedData: boolean
-) => `${locationId}-${taxa}-${speciesPool}-${isCachedData}`;
+) => `${locationId}-${taxa}-${speciesPool}-${customListKey}-${isCachedData}`;
 
 const createBrowsingState = (key: string): BrowsingState => ({
   key,
@@ -46,6 +56,13 @@ const createBrowsingState = (key: string): BrowsingState => ({
 type CategorySelection = {
   key: string;
   taxonIds: string | null; // Comma separated, null until the species info has loaded
+};
+
+// The custom list the current round was drawn from
+type DrawnCustomList = {
+  locationId: string | null;
+  taxonIds: Set<number>;
+  key: string;
 };
 
 type ObservationsData = {
@@ -115,7 +132,7 @@ const INaturalistDataContextProvider = ({
   children,
 }: {
   currentLocation: LocationInformation;
-  currentTaxa: Taxa;
+  currentTaxa: TaxaScope;
   currentSpeciesPool: SpeciesPool;
   children: ReactNode;
 }) => {
@@ -160,7 +177,13 @@ const INaturalistDataContextProvider = ({
   // rating an observation and moving to the next one is a single state update.
   const [browsingState, setBrowsingState] = useState<BrowsingState>(() =>
     createBrowsingState(
-      getBrowsingKey(currentLocation.id, currentTaxa, currentSpeciesPool, false)
+      getBrowsingKey(
+        currentLocation.id,
+        currentTaxa,
+        currentSpeciesPool,
+        "",
+        false
+      )
     )
   );
 
@@ -171,13 +194,60 @@ const INaturalistDataContextProvider = ({
   //
   // It also means the list (and its cache entry) is ready by the time the user
   // navigates to the species page, which is what the old deferred fetch was for.
-  const speciesQuery = useFetchSpecies({
+  const nearbySpeciesQuery = useFetchSpecies({
     locationId: currentLocation.id,
     lat: currentLocation.lat,
     lng: currentLocation.lng,
     radius: currentLocation.radius,
     taxa: currentTaxa,
   });
+  const customListQuery = useCustomSpeciesList(currentLocation);
+
+  const usesCustomList = currentTaxa === CUSTOM_SPECIES_LIST;
+  const speciesQuery = usesCustomList
+    ? {
+        ...customListQuery,
+        data: customListQuery.species,
+        totalResults: null,
+        isCachedData:
+          customListQuery.loading && !!customListQuery.species?.length,
+      }
+    : nearbySpeciesQuery;
+
+  const listedTaxonIds = useMemo(
+    () =>
+      customListQuery.species &&
+      new Set(customListQuery.species.map((item) => item.taxon.id)),
+    [customListQuery.species]
+  );
+
+  // A round is only drawn again for species added to the list, and not until the user
+  // leaves the species page: once per species added would be a round's worth of requests
+  // each. Removed species need no new round, they are filtered out of this one below.
+  const [drawnCustomList, setDrawnCustomList] = useState<DrawnCustomList>({
+    locationId: null,
+    taxonIds: new Set(),
+    key: "",
+  });
+  const isEditingCustomList = useLocation().pathname === "/species";
+  if (usesCustomList && listedTaxonIds && !customListQuery.loading) {
+    const isNewLocation = drawnCustomList.locationId !== currentLocation.id;
+    const hasAddedSpecies = Array.from(listedTaxonIds).some(
+      (taxonId) => !drawnCustomList.taxonIds.has(taxonId)
+    );
+
+    if (isNewLocation || (hasAddedSpecies && !isEditingCustomList)) {
+      setDrawnCustomList({
+        locationId: currentLocation.id,
+        taxonIds: listedTaxonIds,
+        key: Array.from(listedTaxonIds).join(","),
+      });
+    }
+  }
+  const customListKey =
+    usesCustomList && drawnCustomList.locationId === currentLocation.id
+      ? drawnCustomList.key
+      : "";
 
   const observationsQuery = useFetchObservations({
     locationId: currentLocation.id,
@@ -187,7 +257,11 @@ const INaturalistDataContextProvider = ({
     taxa: currentTaxa,
     speciesPool: currentSpeciesPool,
     categoryTaxonIds: categorySelection.taxonIds,
-    species: speciesQuery.data,
+    customListKey,
+    // A custom list is only drawn from once whole: unlike the nearby one, what arrives
+    // first is not the part of it most worth showing
+    species:
+      usesCustomList && customListQuery.loading ? null : speciesQuery.data,
     speciesError: speciesQuery.error,
   });
 
@@ -209,6 +283,7 @@ const INaturalistDataContextProvider = ({
     currentLocation.id,
     currentTaxa,
     currentSpeciesPool,
+    customListKey,
     observationsQuery.isCachedData
   );
   if (browsingState.key !== browsingKey) {
@@ -222,11 +297,16 @@ const INaturalistDataContextProvider = ({
           getSpeciesInfo(item.taxon.id.toString()),
           currentLocation.id,
           currentTaxa
-        )
+        ) &&
+        (!usesCustomList ||
+          !!listedTaxonIds?.has(item.listedTaxonId ?? item.taxon.id))
     ) ?? [];
 
-  const currentIndex =
-    browsingState.indices[browsingState.indices.length - 1] ?? 0;
+  // Capped because removing species from a custom list shortens the round under it
+  const currentIndex = Math.min(
+    browsingState.indices[browsingState.indices.length - 1] ?? 0,
+    Math.max(0, observations.length - 1)
+  );
 
   const goToNextObservation = () => {
     setBrowsingState((previousState) => {

@@ -4,7 +4,7 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 
 import SpecieCard from "@/species/SpecieCard";
 import type { SpeciesData } from "@/species/useFetchSpecies";
-import type { Taxa } from "@/taxa";
+import type { TaxaScope } from "@/taxa";
 
 /**
  * The species list, rendering only the rows near the viewport.
@@ -57,15 +57,18 @@ const VirtualizedSpeciesGrid = ({
   currentLocationId,
   currentTaxa,
   onCompareSimilarSpecies,
+  onRemoveFromList,
 }: {
   species: SpeciesData[];
   /** Each species' place in the unfiltered list, which is the number its card shows. */
   speciesRankByTaxonId: Map<number, number>;
   /** The scope an exclusion made from a card applies to. */
   currentLocationId: string;
-  currentTaxa: Taxa;
+  currentTaxa: TaxaScope;
   /** Must be stable, since the cards are memoized. */
   onCompareSimilarSpecies?: (taxonId: string) => void;
+  /** Only at locations with a custom list. Must be stable, as the one above. */
+  onRemoveFromList?: (taxonId: number) => void;
 }) => {
   const listRef = useRef<HTMLDivElement | null>(null);
   const [listMetrics, setListMetrics] = useState({ offsetTop: 0, width: 0 });
@@ -165,6 +168,7 @@ const VirtualizedSpeciesGrid = ({
                   currentTaxa={currentTaxa}
                   idx={speciesRankByTaxonId.get(item.taxon.id)}
                   onCompareSimilarSpecies={onCompareSimilarSpecies}
+                  onRemoveFromList={onRemoveFromList}
                 />
               </Box>
             ))}

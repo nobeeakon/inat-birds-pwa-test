@@ -38,6 +38,9 @@ export const DEFAULT_SPECIES_POOL: SpeciesPool = "top50";
 /** Used when the selected category pool no longer has species to draw from. */
 export const FALLBACK_SPECIES_POOL: SpeciesPool = "top50";
 
+/** The one preset that applies to a custom list, which has no most observed species. */
+export const CUSTOM_LIST_SPECIES_POOL: PresetSpeciesPool = "all";
+
 /**
  * Number of species each pool draws from; null means the whole species list.
  * Keep these multiples of the observation fetch page size so a pool maps onto a

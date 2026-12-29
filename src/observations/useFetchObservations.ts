@@ -19,7 +19,7 @@ import { readSpeciesReviews } from "@/observations/speciesReviews";
 import type { ObservationType } from "@/observations/types";
 import type { DeckEntry } from "@/storage/db";
 import type { SpeciesData } from "@/species/useFetchSpecies";
-import type { Taxa } from "@/taxa";
+import { CUSTOM_SPECIES_LIST, type TaxaScope } from "@/taxa";
 import { getFamilyName } from "@/taxonomy";
 import { getSpeciesPoolLimit, getSpeciesPoolCategoryId } from "@/speciesPool";
 import type { SpeciesPool } from "@/speciesPool";
@@ -58,10 +58,12 @@ const OBSERVATION_RADIUS_MARGIN = 250;
  */
 const getRoundCandidates = ({
   species,
+  taxa,
   speciesPool,
   categoryTaxonIds,
 }: {
   species: SpeciesData[];
+  taxa: TaxaScope;
   speciesPool: SpeciesPool;
   categoryTaxonIds: string | null;
 }): SpeciesCandidate[] => {
@@ -70,15 +72,24 @@ const getRoundCandidates = ({
       species.find((item) => item.taxon.id === taxonId)?.taxon.ancestors
     );
 
+  const listedTaxonIds = new Set(species.map((item) => item.taxon.id));
+
   // A category pool is a set of taxon ids the user tagged, which can include species
   // the location's list does not have; those simply come without a family name
   if (categoryTaxonIds !== null) {
-    return categoryTaxonIds
-      .split(",")
-      .filter(Boolean)
-      .map(Number)
-      .filter((taxonId) => !Number.isNaN(taxonId))
-      .map((taxonId) => ({ taxonId, family: getFamilyOf(taxonId) }));
+    return (
+      categoryTaxonIds
+        .split(",")
+        .filter(Boolean)
+        .map(Number)
+        .filter((taxonId) => !Number.isNaN(taxonId))
+        // A custom list is the whole of what its location shows, tagged elsewhere or not
+        .filter(
+          (taxonId) =>
+            taxa !== CUSTOM_SPECIES_LIST || listedTaxonIds.has(taxonId)
+        )
+        .map((taxonId) => ({ taxonId, family: getFamilyOf(taxonId) }))
+    );
   }
 
   const poolLimit = getSpeciesPoolLimit(speciesPool);
@@ -109,7 +120,7 @@ const fetchDeckEntry = async ({
   lat: number;
   lng: number;
   radius: number;
-  taxa: Taxa;
+  taxa: TaxaScope;
   abortSignal: AbortSignal;
 }): Promise<DeckEntry> => {
   const { results } = await fetchData<ResponseType>(
@@ -140,6 +151,7 @@ export const useFetchObservations = ({
   taxa,
   speciesPool,
   categoryTaxonIds,
+  customListKey,
   species,
   speciesError,
 }: {
@@ -147,7 +159,7 @@ export const useFetchObservations = ({
   lat: number;
   lng: number;
   radius: number;
-  taxa: Taxa;
+  taxa: TaxaScope;
   speciesPool: SpeciesPool;
   /**
    * Comma separated taxon ids of the species tagged with the pool's category, or
@@ -155,6 +167,8 @@ export const useFetchObservations = ({
    * A string rather than an array so it can be an effect dependency.
    */
   categoryTaxonIds: string | null;
+  /** Changes when a custom list has species the last round could not have drawn. */
+  customListKey: string;
   /**
    * The location's species list, which the draw picks from. Null while it is still
    * being read or fetched, which is what this hook waits on before asking for
@@ -186,6 +200,7 @@ export const useFetchObservations = ({
   // not be restarted by the second. So whether there is a list to draw from is the
   // dependency, not the list itself.
   const hasSpecies = (species?.length ?? 0) > 0;
+  const isSpeciesListEmpty = species?.length === 0;
 
   useEffect(() => {
     // A fetch takes long enough that the user can change location while it runs; its
@@ -259,6 +274,17 @@ export const useFetchObservations = ({
         return;
       }
 
+      // Nothing to draw from and nothing on its way
+      if (isSpeciesListEmpty) {
+        setQueries({
+          loading: false,
+          data: [],
+          error: null,
+          isCachedData: false,
+        });
+        return;
+      }
+
       setQueries({
         loading: true,
         data: cachedObservations,
@@ -283,6 +309,7 @@ export const useFetchObservations = ({
         const { reinforced, reused, toFetch, keptEntries } = planRound({
           candidates: getRoundCandidates({
             species,
+            taxa,
             speciesPool,
             categoryTaxonIds,
           }),
@@ -375,6 +402,8 @@ export const useFetchObservations = ({
     retryToken,
     // `species` itself is deliberately not a dependency, see hasSpecies
     hasSpecies,
+    isSpeciesListEmpty,
+    customListKey,
     speciesError,
   ]);
 

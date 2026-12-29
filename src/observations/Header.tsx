@@ -4,7 +4,7 @@ import { Button } from "@mui/material";
 import AppHeader from "@/components/AppHeader";
 import SpeciesPoolSelector from "@/components/SpeciesPoolSelector";
 import { useSpeciesData } from "@/INaturalistDataContext";
-import type { Taxa } from "@/taxa";
+import type { Taxa, TaxaScope } from "@/taxa";
 import type { SpeciesPool } from "@/speciesPool";
 
 export type StoredUrlType = {
@@ -24,7 +24,7 @@ const Header = ({
 }: {
   currentLocationId: string;
   updateLocation: (newLocationId: string) => void;
-  currentTaxa: Taxa;
+  currentTaxa: TaxaScope;
   updateTaxa: (newTaxa: Taxa) => void;
   currentSpeciesPool: SpeciesPool;
   updateSpeciesPool: (newSpeciesPool: SpeciesPool) => void;

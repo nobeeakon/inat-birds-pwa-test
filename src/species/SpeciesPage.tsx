@@ -17,7 +17,9 @@ import ScrollToTopButton from "@/components/ScrollToTopButton";
 import SpeciesSearchField from "@/species/SpeciesSearchField";
 import { MAX_SPECIES_TO_FETCH } from "@/species/useFetchSpecies";
 import { useSpeciesPhotoPrefetch } from "@/species/useSpeciesPhotoPrefetch";
-import type { Taxa } from "@/taxa";
+import AddCustomSpeciesForm from "@/species/AddCustomSpeciesForm";
+import { useLocationsContext } from "@/LocationsContext";
+import { CUSTOM_SPECIES_LIST, type Taxa, type TaxaScope } from "@/taxa";
 // TODO use a different photo, selected from the observations
 
 const SpeciesPage = ({
@@ -27,7 +29,7 @@ const SpeciesPage = ({
   updateTaxa,
 }: {
   currentLocationId: string;
-  currentTaxa: Taxa;
+  currentTaxa: TaxaScope;
   updateLocation: (newLocationId: string) => void;
   updateTaxa: (newTaxa: Taxa) => void;
 }) => {
@@ -45,6 +47,12 @@ const SpeciesPage = ({
   const categoriesContext = useCategoriesContext();
   const speciesInfoContext = useSpeciesInfoContext();
   const speciesData = useSpeciesData();
+
+  const { locationsInfo, updateSavedLocation } = useLocationsContext();
+  const customListLocation =
+    currentTaxa === CUSTOM_SPECIES_LIST
+      ? locationsInfo.find((location) => location.id === currentLocationId)
+      : undefined;
 
   const { getCategory } = categoriesContext;
   const { getSpeciesInfo } = speciesInfoContext;
@@ -210,6 +218,17 @@ const SpeciesPage = ({
     window.scrollTo({ top: 0 });
   }, []);
 
+  const removeFromCustomList = useCallback(
+    (taxonId: number) =>
+      updateSavedLocation(currentLocationId, (location) => ({
+        ...location,
+        customTaxonIds: (location.customTaxonIds ?? []).filter(
+          (listedTaxonId) => listedTaxonId !== taxonId
+        ),
+      })),
+    [updateSavedLocation, currentLocationId]
+  );
+
   const displayedSpecies = comparedSpeciesGroup ?? filteredSpeciesData;
 
   return (
@@ -268,6 +287,20 @@ const SpeciesPage = ({
             </Typography>
           </Box>
 
+          {customListLocation && !comparedSpeciesGroup && (
+            // Keyed so that a half-typed entry does not follow the user to another list
+            <AddCustomSpeciesForm
+              key={customListLocation.id}
+              location={customListLocation}
+            />
+          )}
+
+          {customListLocation && speciesData.species?.length === 0 && (
+            <Typography color="text.secondary" sx={{ mb: 2 }}>
+              {t("customSpeciesListEmpty")}
+            </Typography>
+          )}
+
           {/* The comparison replaces the filters instead of combining with them: the
               group is a handful of species, so there is nothing left to search, and a
               category filter left on could empty a list the user just asked to see */}
@@ -321,6 +354,9 @@ const SpeciesPage = ({
             currentLocationId={currentLocationId}
             currentTaxa={currentTaxa}
             onCompareSimilarSpecies={compareSimilarSpecies}
+            onRemoveFromList={
+              customListLocation ? removeFromCustomList : undefined
+            }
           />
 
           <ScrollToTopButton />

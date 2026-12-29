@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import {
   Alert,
   Box,
+  Button,
   Chip,
   CircularProgress,
   Stack,
@@ -19,7 +21,7 @@ import { useSpeciesInfoContext } from "@/SpeciesInfoContext";
 import { useObservationsData, useSpeciesData } from "@/INaturalistDataContext";
 import { useImagePreloader } from "@/observations/useImagePreloader";
 import { useIsOffline } from "@/onlineStatus";
-import type { Taxa } from "@/taxa";
+import { CUSTOM_SPECIES_LIST, type Taxa, type TaxaScope } from "@/taxa";
 import type { SpeciesPool } from "@/speciesPool";
 import {
   addExclusionScope,
@@ -37,7 +39,7 @@ const ObservationsPage = ({
   updateSpeciesPool,
 }: {
   currentLocationId: string;
-  currentTaxa: Taxa;
+  currentTaxa: TaxaScope;
   currentSpeciesPool: SpeciesPool;
   updateLocation: (newLocationId: string) => void;
   updateTaxa: (newTaxa: Taxa) => void;
@@ -66,6 +68,9 @@ const ObservationsPage = ({
   const offlineMessage = hasSavedSpeciesList
     ? t("offlineObservationsBodyWithSpecies")
     : t("offlineObservationsBody");
+
+  const isCustomListEmpty =
+    currentTaxa === CUSTOM_SPECIES_LIST && savedSpecies?.length === 0;
 
   const speciesInfo = state.status === "success" ? state.data : null;
   // Only what is hidden while browsing this location and taxa: an exclusion made
@@ -188,9 +193,20 @@ const ObservationsPage = ({
         )}
         {/* Reachable through a category pool: its species may have no observations
             nearby, or every one of them may have been excluded */}
-        {!isOffline && !loading && !error && observations.length === 0 && (
-          <Typography sx={{ p: 2 }}>{t("noObservations")}</Typography>
-        )}
+        {!isOffline &&
+          !loading &&
+          !error &&
+          observations.length === 0 &&
+          (isCustomListEmpty ? (
+            <Stack spacing={2} sx={{ p: 2, alignItems: "flex-start" }}>
+              <Typography>{t("customSpeciesListEmpty")}</Typography>
+              <Button component={Link} to="/species" variant="contained">
+                {t("addSpecies")}
+              </Button>
+            </Stack>
+          ) : (
+            <Typography sx={{ p: 2 }}>{t("noObservations")}</Typography>
+          ))}
         {loading && isCachedData && observations.length > 0 && (
           <Alert
             severity="info"

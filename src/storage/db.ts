@@ -3,7 +3,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { Language } from "@/language";
 import type { ObservationType } from "@/observations/types";
 import type { SpeciesData } from "@/species/useFetchSpecies";
-import type { Taxa } from "@/taxa";
+import type { TaxaScope } from "@/taxa";
 
 export type Category = {
   id: string;
@@ -35,7 +35,7 @@ export type CachedSpeciesInfo = {
 export type CachedSpeciesList = {
   id: string; // Primary key, location and taxa the list belongs to
   locationId: string;
-  taxa: Taxa;
+  taxa: TaxaScope;
   species: SpeciesData[];
   // How many species the location has in total, which can be more than were
   // fetched. Absent on entries written before it was stored.
@@ -79,7 +79,7 @@ export type DeckEntry = {
 export type CachedDeck = {
   id: string; // Primary key, location and taxa the deck belongs to
   locationId: string;
-  taxa: Taxa;
+  taxa: TaxaScope;
   lat: number;
   lng: number;
   radius: number;

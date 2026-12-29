@@ -19,6 +19,15 @@ export const TAXA = [
 
 export type Taxa = (typeof TAXA)[number];
 
+/**
+ * Stands in for the taxa at locations with a species list of the user's own, which can
+ * mix groups and so is never narrowed to one. Being a scope of its own is also what
+ * keeps their caches and exclusions apart from the ones made while browsing a taxa.
+ */
+export const CUSTOM_SPECIES_LIST = "custom";
+
+export type TaxaScope = Taxa | typeof CUSTOM_SPECIES_LIST;
+
 export const DEFAULT_TAXA: Taxa = "Aves";
 
 export const isTaxa = (value: unknown): value is Taxa =>
